@@ -1,0 +1,24 @@
+# 忽略所有 .pyc 文件
+*.pyc
+
+# 忽略 __pycache__ 目录
+__pycache__/
+
+# 忽略 downloads 目录
+downloads/
+
+log/*.log.*
+log/*.log
+
+# detect/*.txt
+
+log/*.txt
+
+results/diff*.txt
+results/time*.txt
+results/results*.txt
+
+*.png
+
+data/
+data_m/

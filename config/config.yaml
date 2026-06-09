@@ -1,0 +1,72 @@
+# config.yaml
+host_ip:
+  H1_IP: "10.0.0.1"
+  H2_IP: "10.0.0.2"
+  H3_IP: "10.0.0.3"
+  H4_IP: "10.0.0.4"
+  H5_IP: "10.0.0.5"
+  H6_IP: "10.0.0.6"
+  H7_IP: "10.0.0.7"
+  H8_IP: "10.0.0.8"
+  H9_IP: "10.0.0.9"
+
+host_mac:
+  H1_MAC: "00:00:00:00:00:01"
+  H2_MAC: "00:00:00:00:00:02"
+  H3_MAC: "00:00:00:00:00:03"
+  H4_MAC: "00:00:00:00:00:04"
+  H5_MAC: "00:00:00:00:00:05"
+  H6_MAC: "00:00:00:00:00:06"
+  H7_MAC: "00:00:00:00:00:07"
+  H8_MAC: "00:00:00:00:00:08"
+  H9_MAC: "00:00:00:00:00:09"
+
+port:
+  FTP_PORT: 21
+  SSH_PORT: 22
+  TELNET_PORT: 23
+  SMTP_PORT: 25
+  DNS_PORT: 53
+  TFTP_PORT: 69
+  HTTP_PORT: 80
+  POP3_PORT: 110
+  NTP_PORT: 123
+  IMAP_PORT: 143
+  CONTROL_PORT: 6653
+  RANDOM_PORT: 65345
+  DEFAULT_PORT: 32678
+
+traffic_settings:
+  DEFAULT:
+    DURATION: 50
+    RATE: 20
+    MIN_SIZE: 64
+    MAX_SIZE: 1000
+  LIGHT:
+    DURATION: 10
+    RATE: 200
+    MIN_SIZE: 64
+    MAX_SIZE: 1000
+  MODERATE:
+    DURATION: 6
+    RATE: 300
+  SEVERE:
+    DURATION: 6
+    RATE: 400
+
+window_size: 400
+
+controller:
+  SERVER_IP: "127.0.0.1"
+  SERVER_PORT: 12345
+  PERIOD: 1
+
+threshold:
+  alpha: 0.1
+  beta: 0.5
+  k: 4
+  warmup_steps: 3
+  attack_ratio_threshold: 0.25
+  key_pair_threshold: 800
+
+time_bin_size: 0.001
