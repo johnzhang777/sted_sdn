@@ -1,14 +1,15 @@
-from scapy.all import *
-from scapy.layers.inet import *
+import threading
+
 from config.config import Config
 from log.log import LoggerConfig
-import time
-import threading
+
+VICTIM_RESPONSE_SCRIPT = 'python3 ./net/handleTCP.py &'
+DROP_TCP_RST_ACK_RULE = 'iptables -A OUTPUT -p tcp --tcp-flags RST,ACK RST,ACK -j DROP'
+DROP_TCP_RST_RULE = 'iptables -A OUTPUT -p tcp --tcp-flags RST RST -j DROP'
+
 
 class Generator:
     def __init__(self, net):
-        # net.start()
-    
         self.h1 = net.get('h1')
         self.h2 = net.get('h2')
         self.h3 = net.get('h3')
@@ -22,17 +23,31 @@ class Generator:
         self.users = [self.h2, self.h3, self.h4, self.h6, self.h7, self.h8]
         self.attackers = [self.h1, self.h9]
         self.victim = [self.h5]
-        # self.victim[0].cmd('python3 -m http.server 80 &')
-        self.victim[0].cmd('python3 ./net/handleTCP.py &')
-        # 操作系统层面会对Normal TCP进行回应：RST,ACK包
-        self.victim[0].cmd('iptables -A OUTPUT -p tcp --tcp-flags RST,ACK RST,ACK -j DROP')
-        # 操作系统层面会对ACK flood进行回应：RST包
-        self.victim[0].cmd('iptables -A OUTPUT -p tcp --tcp-flags RST RST -j DROP')
+        self._prepare_victim()
 
         self.config = Config()
-
         self.lock = threading.Lock()
         self.logger = LoggerConfig.get_logger(__name__)
+
+    def _prepare_victim(self):
+        victim_host = self.victim[0]
+        victim_host.cmd(VICTIM_RESPONSE_SCRIPT)
+        victim_host.cmd(DROP_TCP_RST_ACK_RULE)
+        victim_host.cmd(DROP_TCP_RST_RULE)
+
+    def _run_hosts_in_parallel(self, hosts, command_builder, start_message, finish_message):
+        host_threads = []
+        for host in hosts:
+            print(start_message)
+            command = command_builder(host)
+            thread = threading.Thread(target=host.cmd, args=(command,))
+            thread.start()
+            host_threads.append(thread)
+
+        for thread in host_threads:
+            thread.join()
+
+        print(finish_message)
 
     def normal(self):
         duration = self.config.get_setting('duration')
@@ -41,29 +56,15 @@ class Generator:
         max_size = self.config.get_setting('max_size')
         dst_ip = self.victim[0].IP()
 
-        # 存储所有用户线程
-        user_threads = []
-
-        # 为每个用户创建并启动线程
-        for src in self.users:
-            iface = str(src) + '-eth0'
-            print("begin normal")
-            cmd = (
+        def build_command(src):
+            iface = f"{src}-eth0"
+            return (
                 f"python3 ./net/normal.py udp {dst_ip} 54 {duration} {rate} {min_size} {max_size} {iface} & "
                 f"python3 ./net/normal.py tcp {dst_ip} 80 {duration} {rate} {min_size} {max_size} {iface} & "
-                "wait"  # 等待用户内部的两个脚本完成
+                "wait"
             )
-            # 创建线程，执行该用户的命令
-            thread = threading.Thread(target=src.cmd, args=(cmd,))
-            thread.start()
-            user_threads.append(thread)
 
-        # 等待所有用户线程完成
-        for thread in user_threads:
-            thread.join()
-
-        # 所有用户均已完成，继续后续操作
-        print("All users finished")
+        self._run_hosts_in_parallel(self.users, build_command, "begin normal", "All users finished")
 
     def attack(self, level='light'):
         duration = self.config.get_setting('duration', level=level)
@@ -72,28 +73,13 @@ class Generator:
         rate = self.config.get_setting('rate', level=level)
         dst_ip = self.victim[0].IP()
 
-        attacker_threads = []
+        def build_command(attacker):
+            iface = f"{attacker}-eth0"
+            return f"python3 ./net/ddos.py {dst_ip} 80 {duration} {rate} {min_size} {max_size} {iface}& wait"
 
-        for attacker in self.attackers:
-            if str(attacker) == 'h1':
-                iface = 'h1-eth0'
-            elif str(attacker) == 'h9':
-                iface = 'h9-eth0'
-            print("begin attack")
-            cmd = (
-                f"python3 ./net/ddos.py {dst_ip} 80 {duration} {rate} {min_size} {max_size} {iface}& "
-                "wait"  # 等待所有后台进程完成
-            )
-
-            thread = threading.Thread(target=attacker.cmd, args=(cmd,))
-            thread.start()
-            attacker_threads.append(thread)
-        
-        # print(time.time(), " attack !!")
-
-        # 等待所有用户线程完成
-        for thread in attacker_threads:
-            thread.join()
-
-        # 所有用户均已完成，继续后续操作
-        print("All attacker finished")
+        self._run_hosts_in_parallel(
+            self.attackers,
+            build_command,
+            "begin attack",
+            "All attacker finished",
+        )

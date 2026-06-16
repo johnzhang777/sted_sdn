@@ -1,17 +1,18 @@
- # log_packet in collector.py
+import asyncio
+import json
+import socket
 import threading
+
 from pyshark import LiveCapture
+
 from config.config import Config
 from log.log import LoggerConfig
 from utils.parse import parse_packet
-import asyncio
-import socket
-import json
-import re
-import traceback
 
-# global lock for thread-safe printing
 output_lock = threading.Lock()
+SOCKET_HEADER_BYTES = 4
+SOCKET_CHUNK_SIZE = 1024
+
 
 class PacketCollector:
     def __init__(self):
@@ -22,10 +23,9 @@ class PacketCollector:
         self.config = Config()
         self.window_size = self.config.get_window_size()
         self.packet_window = []
-        self.server_ip, self.server_port, self.period = self.config.get_server()  
+        self.server_ip, self.server_port, self.period = self.config.get_server()
         self.client_socket = None
         self.logger = LoggerConfig.get_logger(__name__)
-        
 
     def start_capture(self, interfaces):
         self.connect_to_server()
@@ -43,8 +43,8 @@ class PacketCollector:
         try:
             self.client_socket = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
             self.client_socket.connect((self.server_ip, self.server_port))
-        except Exception as e:
-            self.logger.error(f"Failed to connect to server: {e}")
+        except Exception as error:
+            self.logger.error(f"Failed to connect to server: {error}")
 
     def disconnect_from_server(self):
         if self.client_socket:
@@ -52,17 +52,19 @@ class PacketCollector:
             self.client_socket = None
             self.logger.info("Disconnected from server.")
 
+    def _build_capture(self, interface):
+        return LiveCapture(
+            interface=interface,
+            custom_parameters=[
+                '-l',
+                '-B 4096',
+                '-n',
+            ],
+        )
+
     def sniff_continuously(self, interface):
         try:
-            capture = LiveCapture(
-                interface=interface,
-                # use_ek=True,  # 提升性能
-                custom_parameters=[
-                    '-l',  # 立即刷新缓冲区
-                    '-B 4096',  # 增大缓冲区
-                    '-n'  # 禁用名称解析
-                ]
-            )
+            capture = self._build_capture(interface)
 
             if not isinstance(interface, list):
                 interface = [interface]
@@ -72,16 +74,18 @@ class PacketCollector:
                 try:
                     if self.stop_event.is_set():
                         break
+
                     packet_info = parse_packet(packet)
                     if packet_info is None:
                         continue
+
                     self.packet_window.append(packet_info)
                     if len(self.packet_window) == self.window_size:
                         self.send_data_to_server(self.packet_window, interface)
                         self.packet_window.clear()
                     self.count += 1
-                except AttributeError as e:
-                    self.logger.error(f"Error parsing packet: {e}")
+                except AttributeError as error:
+                    self.logger.error(f"Error parsing packet: {error}")
         except KeyboardInterrupt:
             self.logger.error(f"Stopping capture on interface: {interface}")
             self.stop_capture()
@@ -94,29 +98,24 @@ class PacketCollector:
             return
 
         try:
-            packet_window_json = json.dumps({
-                "switch": interface[0][:2],
-                "packets_info": packet_window
-            })  # 将数据封装为 JSON 格式
-            packet_bytes = packet_window_json.encode()  # 转换为字节流
-
-            # 发送数据的长度（4字节头部表示数据长度）
+            packet_window_json = json.dumps(
+                {
+                    "switch": interface[0][:2],
+                    "packets_info": packet_window,
+                }
+            )
+            packet_bytes = packet_window_json.encode()
             data_length = len(packet_bytes)
-            self.client_socket.sendall(data_length.to_bytes(4, byteorder='big'))  
+            self.client_socket.sendall(data_length.to_bytes(SOCKET_HEADER_BYTES, byteorder='big'))
 
-            # 分块发送大数据
-            chunk_size = 1024
-            for i in range(0, len(packet_bytes), chunk_size):
-                self.client_socket.sendall(packet_bytes[i:i+chunk_size])
+            for index in range(0, len(packet_bytes), SOCKET_CHUNK_SIZE):
+                self.client_socket.sendall(packet_bytes[index:index + SOCKET_CHUNK_SIZE])
 
-            # 接收服务器回复
-            response = self.client_socket.recv(1024)
-            # self.logger.info(f"Received from server: {response.decode()}")
-
-        except Exception as e:
-            self.logger.error(f"Error while sending data to the server: {e}")
+            response = self.client_socket.recv(SOCKET_CHUNK_SIZE)
+        except Exception as error:
+            self.logger.error(f"Error while sending data to the server: {error}")
             self.disconnect_from_server()
-            self.connect_to_server()  # 尝试重新连接服务器
+            self.connect_to_server()
 
     def log_packet(self, packet_info, interface):
         with output_lock:

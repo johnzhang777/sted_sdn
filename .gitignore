@@ -10,7 +10,7 @@ downloads/
 log/*.log.*
 log/*.log
 
-# detect/*.txt
+detect/*.txt
 
 log/*.txt
 

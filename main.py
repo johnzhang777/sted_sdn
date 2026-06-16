@@ -1,58 +1,62 @@
-from net.topo import MyTopo
-from net.generator import Generator
-from config.config import Config
-from log.log import LoggerConfig
-from detect.evaluation import evaluate
-import threading
+import glob
 import logging
 import os
+import threading
 import time
-import glob
+
+from log.log import LoggerConfig
+from net.generator import Generator
+from net.topo import MyTopo
+
+LOG_FILE_PATTERN = './log/mininet.log*'
+LOGGER_PATH = './log/mininet.log'
+NETWORK_BOOT_WAIT_SECONDS = 5
+ATTACK_START_DELAY_SECONDS = 20
+RUN_ATTACK_SCENARIO = True
+
+
+def remove_existing_logs():
+    for log_file_path in glob.glob(LOG_FILE_PATTERN):
+        if os.path.exists(log_file_path):
+            os.remove(log_file_path)
+
+
+def run_traffic_sequence(generator):
+    normal_before_attack = threading.Thread(target=generator.normal)
+    normal_before_attack.start()
+
+    time.sleep(ATTACK_START_DELAY_SECONDS)
+    attack_thread = threading.Thread(target=generator.attack)
+    attack_thread.start()
+
+    attack_thread.join()
+    normal_before_attack.join()
+
+    print("After attack")
+    normal_after_attack = threading.Thread(target=generator.normal)
+    normal_after_attack.start()
+    normal_after_attack.join()
+
+
+def run_normal_only(generator):
+    normal_thread = threading.Thread(target=generator.normal)
+    normal_thread.start()
+    normal_thread.join()
 
 
 if __name__ == '__main__':
-
-    log_file_pattern = './log/mininet.log*'
-    for log_file_path in glob.glob(log_file_pattern):
-        if os.path.exists(log_file_path):
-            os.remove(log_file_path)
-    
-    
-    # 初始化LoggerConfig类
-    LoggerConfig(log_file='./log/mininet.log', level=logging.INFO, mode='w')
-
-    # 获取logger实例
-    logger = LoggerConfig.get_logger(__name__)
+    remove_existing_logs()
+    LoggerConfig(log_file=LOGGER_PATH, level=logging.INFO, mode='w')
 
     topo = MyTopo()
     net = topo.run()
-    
     generator = Generator(net)
 
-    time.sleep(5)
+    time.sleep(NETWORK_BOOT_WAIT_SECONDS)
 
-    if True:
-        # 创建线程
-        normal1 = threading.Thread(target=generator.normal)
-        normal1.start()
-
-        time.sleep(20)
-        attack = threading.Thread(target=generator.attack)
-        attack.start()
-
-        # 等待线程完成
-        attack.join()
-        normal1.join()
-
-        print("After attack")
-        normal2 = threading.Thread(target=generator.normal)
-        normal2.start()
-
-        normal2.join()
-        
+    if RUN_ATTACK_SCENARIO:
+        run_traffic_sequence(generator)
     else:
-        normal = threading.Thread(target=generator.normal)
-        normal.start()
-        normal.join()
+        run_normal_only(generator)
 
     # net.stop()
