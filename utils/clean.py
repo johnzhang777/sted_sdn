@@ -1,51 +1,44 @@
 from IPy import IP
+
+
+def _extract_first_port(port_mapping):
+    if port_mapping:
+        return int(next(iter(port_mapping.values())))
+    return 0
+
+
+def _convert_tcp_flags(raw_flags):
+    if raw_flags is None:
+        return 0
+
+    try:
+        tcp_flags_value = str(raw_flags) if not isinstance(raw_flags, str) else raw_flags
+        return int(tcp_flags_value, 16) if isinstance(tcp_flags_value, str) else int(tcp_flags_value)
+    except Exception as error:
+        print("Error: Invalid tcp_flags value:", error)
+        return 0
+
+
 def clean_pkt_info(pkt_info: list):
     cleaned_pkt_info = []
     attack_count = 0
-    for pkt in pkt_info:
-        pkt_new = {}
-        # handle ip
-        pkt_new['source_ip'] = int(IP(pkt['source_ip']).int())
-        pkt_new['destination_ip'] = int(IP(pkt['destination_ip']).int())
 
-        # handle port
-        pkt_new['source_port'] = int(next(iter(pkt['source_port'].values()))) if pkt['source_port'] else 0
-        pkt_new['destination_port'] = int(next(iter(pkt['destination_port'].values()))) if pkt['destination_port'] else 0
+    for packet in pkt_info:
+        cleaned_packet = {
+            'source_ip': int(IP(packet['source_ip']).int()),
+            'destination_ip': int(IP(packet['destination_ip']).int()),
+            'source_port': _extract_first_port(packet['source_port']),
+            'destination_port': _extract_first_port(packet['destination_port']),
+            'protocol': int(packet['protocol']),
+            'packet_length': int(packet['packet_length']),
+            'ttl': int(packet['ttl']),
+            'label': int(packet['label']),
+            'timestamp': float(packet['timestamp']),
+            'tcp_flags': _convert_tcp_flags(packet.get('tcp_flags')),
+        }
+        cleaned_pkt_info.append(cleaned_packet)
 
-        # handle protocol
-        pkt_new['protocol'] = int(pkt['protocol'])
-
-        # handle packet size
-        pkt_new['packet_length'] = int(pkt['packet_length'])
-
-        # handle ttl
-        pkt_new['ttl'] = int(pkt['ttl'])
-
-        pkt_new['label'] = int(pkt['label'])
-
-        pkt_new['timestamp'] = float(pkt['timestamp'])
-
-        # handle tcp flags
-        # print(pkt['tcp_flags'])
-        if pkt.get('tcp_flags') != None:
-            try:
-                # 获取 tcp_flags 的实际值
-                if not isinstance(pkt['tcp_flags'], str):
-                    tcp_flags_value = str(pkt['tcp_flags'])
-                else:
-                    tcp_flags_value = pkt['tcp_flags']
-
-                # 转换为整数
-                pkt_new['tcp_flags'] = int(tcp_flags_value, 16) if isinstance(tcp_flags_value, str) else int(tcp_flags_value)
-            except Exception as e:
-                # 如果转换失败，设置默认值为 0
-                print("Error: Invalid tcp_flags value:", e)
-                pkt_new['tcp_flags'] = 0
-        else:
-            pkt_new['tcp_flags'] = 0
-        cleaned_pkt_info.append(pkt_new)
-
-        if pkt_new['label'] == 1:
+        if cleaned_packet['label'] == 1:
             attack_count += 1
 
     return cleaned_pkt_info, attack_count

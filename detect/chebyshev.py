@@ -1,9 +1,12 @@
-# chebyshev_detector.py
-import numpy as np
 from collections import deque
 from typing import Dict
 
+import numpy as np
+
+
 class ChebyshevDetector:
+    """Robust one-sided detector based on running mean and standard deviation."""
+
     def __init__(self, k=1.2, window_size=15, min_std=0.03, warmup_samples=6):
         self.k = k
         self.window_size = window_size
@@ -16,7 +19,6 @@ class ChebyshevDetector:
     def update(self, value: float) -> Dict:
         self.total_samples += 1
 
-        # 预热阶段：无条件学习
         if len(self.buffer) < self.warmup_samples:
             self.buffer.append(value)
             return {
@@ -25,21 +27,16 @@ class ChebyshevDetector:
                 'mean': float(np.mean(self.buffer)),
                 'std': 0.0,
                 'method': 'chebyshev_robust',
-                'is_warmup': True
+                'is_warmup': True,
             }
 
-        # 用当前 buffer（仅含正常数据）计算统计量
         mean_val = float(np.mean(self.buffer))
         std_val = max(float(np.std(self.buffer)), self.min_std)
-
-        # 单侧检测：是否显著低于正常均值？
         is_anomaly = (mean_val - value) > self.k * std_val
 
-        # 关键：只有正常点才加入 buffer，保护模型
         if not is_anomaly:
             self.buffer.append(value)
-
-        if is_anomaly:
+        else:
             self.detection_count += 1
 
         return {
@@ -49,5 +46,5 @@ class ChebyshevDetector:
             'std': std_val,
             'k': self.k,
             'method': 'chebyshev_robust',
-            'is_warmup': False
+            'is_warmup': False,
         }
