@@ -225,6 +225,25 @@ class Detector:
                 cleaned_packets_info
             )
 
+            # Alternative thresholding schemes are intentionally kept here as
+            # commented references so the experiment can be switched back
+            # quickly without re-implementing the call path.
+            #
+            # result = self.cusum_detector.update(spatiotemporal_entropy)
+            # result = self.chebyshev_detector.update(spatiotemporal_entropy)
+            # result = self.hw_detector.update(spatiotemporal_entropy)
+            #
+            # predicted_label = 1 if result['is_anomaly'] else 0
+            # end_time = time.time()
+            # detection_delay = end_time - start_time
+            # self._record_detection_time(detection_delay, predicted_label)
+            # with open(self.result_path[0], "a") as file:
+            #     file.write(
+            #         f"{entropy_value}, {time_entropy}, {spatiotemporal_entropy}, "
+            #         f"{attack_ratio}, {pkts_per_sec}, {predicted_label}, "
+            #         f"{true_label}, {suspicious}\n"
+            #     )
+
             self._handle_threshold_update(
                 spatiotemporal_entropy,
                 pkts_per_sec,
