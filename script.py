@@ -67,7 +67,7 @@ if __name__ == '__main__':
             if os.path.exists(file_to_delete):
                 os.remove(file_to_delete)
 
-        print(f"澶勭悊鏂囦欢{index}: {file_path} (鍒涘缓鏃堕棿: {ctime})")
+        print(f"Processing file {index}: {file_path} (created at: {ctime})")
         replay_detect_from_file(filename=file_path)
         evaluate(file_path=RESULT_PATH[0])
         analyze_detection_time(file_path=RESULT_PATH[1])

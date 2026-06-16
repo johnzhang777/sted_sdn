@@ -12,7 +12,6 @@ send_queue = queue.Queue()
 BATCH_SIZE = 10
 IFACE = "h5-eth0"
 NUM_WORKERS = 100
-TCP_TRIGGER_FLAGS = {"S", "A"}
 PAYLOAD_RESPONSES = {
     "SYNFloodAttack": "SYNAttackRes",
     "ACKFloodAttack": "ACKAttackRes",
@@ -84,7 +83,7 @@ def handle(pkt):
     tcp_layer = pkt[TCP]
     ttl = pkt[IP].ttl + random.randint(-5, 5)
 
-    if tcp_layer.flags not in TCP_TRIGGER_FLAGS:
+    if tcp_layer.flags != "S" and tcp_layer.flags != "A":
         return
 
     payload = _extract_payload(pkt)

@@ -7,7 +7,7 @@ SYS_CPU_LOG="sys_cpu_during_$$.log"
 require_commands() {
     for cmd in bc awk python3; do
         if ! command -v "$cmd" &> /dev/null; then
-            echo "閿欒: 缂哄皯鍛戒护 '$cmd'锛岃瀹夎銆?"
+            echo "Error: missing command '$cmd'."
             exit 1
         fi
     done
@@ -15,7 +15,7 @@ require_commands() {
 
 assert_script_exists() {
     if [ ! -f "$SCRIPT" ]; then
-        echo "閿欒: 鎵句笉鍒拌剼鏈?$SCRIPT"
+        echo "Error: cannot find script $SCRIPT"
         exit 1
     fi
 }
@@ -45,17 +45,17 @@ monitor_pid() {
 require_commands
 assert_script_exists
 
-echo "=== 娴嬮噺 script.py 瀵圭郴缁?CPU 鐨勫奖鍝?==="
-echo "1. 娴嬮噺绯荤粺鍩虹嚎 CPU锛堢┖闂茬姸鎬侊級..."
+echo "=== Measure CPU impact of script.py ==="
+echo "1. Measuring baseline system CPU..."
 
 measure_baseline_cpu
-printf "   鍩虹嚎 CPU 浣跨敤鐜? %.2f%%\n\n" "$CPU_BASELINE"
+printf "   Baseline CPU usage: %.2f%%\n\n" "$CPU_BASELINE"
 
-echo "2. 杩愯 script.py 骞剁洃鎺ц繍琛屾湡闂寸殑绯荤粺 CPU..."
+echo "2. Running script.py and monitoring system CPU..."
 
 > "$SYS_CPU_LOG"
 > "$MONITOR_FILE"
-echo "鏃堕棿,杩涚▼CPU%" > "$MONITOR_FILE"
+echo "time,process_cpu_percent" > "$MONITOR_FILE"
 
 python3 "$SCRIPT" &
 PY_PID=$!
@@ -94,14 +94,14 @@ fi
 
 CPU_IMPACT=$(echo "$CPU_DURING - $CPU_BASELINE" | bc -l)
 
-printf "\n=== 鏈€缁堢粨鏋?===\n"
-printf "鍩虹嚎 CPU锛堢┖闂诧級:     %.2f%%\n" "$CPU_BASELINE"
-printf "杩愯鏈熼棿绯荤粺 CPU:     %.2f%%\n" "$CPU_DURING"
-printf "绯荤粺 CPU 鍑€澧為噺:      %+6.2f%%\n" "$CPU_IMPACT"
-printf "锛堟鍊?= 绯荤粺璐熻浇涓婂崌锛塡n"
-printf "鑴氭湰杩涚▼骞冲潎 CPU:     %.1f%%\n" "$AVG_PROC_CPU"
-printf "鑴氭湰閫€鍑虹爜:           %d\n" "$EXIT_CODE"
+printf "\n=== Final Result ===\n"
+printf "Baseline CPU (idle):      %.2f%%\n" "$CPU_BASELINE"
+printf "System CPU during run:    %.2f%%\n" "$CPU_DURING"
+printf "Net CPU increase:         %+6.2f%%\n" "$CPU_IMPACT"
+printf "(positive means higher system load)\n"
+printf "Avg script process CPU:   %.1f%%\n" "$AVG_PROC_CPU"
+printf "Script exit code:         %d\n" "$EXIT_CODE"
 
 rm -f "$MONITOR_FILE" "$SYS_CPU_LOG"
 
-echo -e "\n鉁?瀹屾垚銆?"
+echo -e "\nDone."

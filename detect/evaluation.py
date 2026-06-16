@@ -86,7 +86,7 @@ def load_entropy_data(file_path):
     elif n_cols == 8:
         data.columns = EIGHT_COLUMN_LAYOUT
     else:
-        raise ValueError(f"鏂囦欢搴旇鏈?鎴?鍒楋紝浣嗗疄闄呮湁{n_cols}鍒?")
+        raise ValueError(f"Expected 8 or 9 columns, but got {n_cols}.")
 
     return data
 
@@ -121,11 +121,11 @@ def evaluate(file_path='./detect/detection_results.txt'):
     metrics = _calculate_metrics(data)
 
     print(
-        f"鍑嗙‘鐜? {metrics['accuracy']:.4f} 绮剧‘鐜? {metrics['precision']:.4f} "
-        f"鍙洖鐜? {metrics['recall']:.4f} F1鍊? {metrics['f1']:.4f} FPR: {metrics['fpr']:.4f}\n"
+        f"Accuracy: {metrics['accuracy']:.4f} Precision: {metrics['precision']:.4f} "
+        f"Recall: {metrics['recall']:.4f} F1: {metrics['f1']:.4f} FPR: {metrics['fpr']:.4f}\n"
     )
     print(metrics['report'])
-    print(f"\n娣锋穯鐭╅樀:\n{metrics['confusion_matrix']}")
+    print(f"\nConfusion matrix:\n{metrics['confusion_matrix']}")
 
     report = metrics['report_dict']
     print(
@@ -146,46 +146,46 @@ def evaluate(file_path='./detect/detection_results.txt'):
 def analyze_detection_time(file_path="./detect/detection_time.txt"):
     try:
         if not os.path.exists(file_path):
-            print(f"閿欒: 鏂囦欢涓嶅瓨鍦?- {file_path}")
+            print(f"Error: file does not exist - {file_path}")
             return
 
         df = pd.read_csv(file_path, header=None, names=['delay', 'is_anomaly', 'timestamp'])
         delays_ms = df['delay'] * 1000
 
         print("=" * 60)
-        print("妫€娴嬪欢杩熺粺璁℃姤鍛婏紙鍗曚綅锛氭绉掞級")
+        print("Detection Delay Report (ms)")
         print("=" * 60)
-        print(f"鏁版嵁鏂囦欢: {file_path}")
-        print(f"鎬昏褰曟暟: {len(df)}")
-        print(f"鏁版嵁鏃堕棿鑼冨洿: {df['timestamp'].min()} 鍒?{df['timestamp'].max()}")
+        print(f"Data file: {file_path}")
+        print(f"Total records: {len(df)}")
+        print(f"Time range: {df['timestamp'].min()} to {df['timestamp'].max()}")
         print()
 
-        print("=== 寤惰繜缁熻 (姣) ===")
-        print(f"骞冲潎鍊? {delays_ms.mean():.3f} ms")
-        print(f"涓綅鏁? {delays_ms.median():.3f} ms")
-        print(f"鏈€灏忓€? {delays_ms.min():.3f} ms")
-        print(f"鏈€澶у€? {delays_ms.max():.3f} ms")
-        print(f"鏍囧噯宸? {delays_ms.std():.3f} ms")
-        print(f"95%鍒嗕綅鏁? {delays_ms.quantile(0.95):.3f} ms")
-        print(f"99%鍒嗕綅鏁? {delays_ms.quantile(0.99):.3f} ms")
+        print("=== Delay Statistics (ms) ===")
+        print(f"Mean: {delays_ms.mean():.3f} ms")
+        print(f"Median: {delays_ms.median():.3f} ms")
+        print(f"Min: {delays_ms.min():.3f} ms")
+        print(f"Max: {delays_ms.max():.3f} ms")
+        print(f"Std: {delays_ms.std():.3f} ms")
+        print(f"95th percentile: {delays_ms.quantile(0.95):.3f} ms")
+        print(f"99th percentile: {delays_ms.quantile(0.99):.3f} ms")
         print()
 
         anomalies = df['is_anomaly']
         total_anomalies = anomalies.sum()
         anomaly_rate = total_anomalies / len(anomalies) * 100
 
-        print("=== 寮傚父妫€娴嬬粺璁?===")
-        print(f"鎬诲紓甯告暟: {int(total_anomalies)}")
-        print(f"寮傚父姣斾緥: {anomaly_rate:.2f}%")
-        print(f"姝ｅ父妫€娴嬫暟: {len(anomalies) - int(total_anomalies)}")
+        print("=== Anomaly Summary ===")
+        print(f"Total anomalies: {int(total_anomalies)}")
+        print(f"Anomaly rate: {anomaly_rate:.2f}%")
+        print(f"Normal detections: {len(anomalies) - int(total_anomalies)}")
         print()
 
-        print("=== 寤惰繜鍒嗕綅鏁扮粺璁?(姣) ===")
+        print("=== Delay Percentiles (ms) ===")
         for percentile in [0.1, 0.25, 0.5, 0.75, 0.9, 0.95, 0.99]:
-            print(f"{int(percentile * 100)}% 鍒嗕綅鏁? {delays_ms.quantile(percentile):.3f} ms")
+            print(f"{int(percentile * 100)}% percentile: {delays_ms.quantile(percentile):.3f} ms")
         print()
 
-        print("=== 寤惰繜鍒嗗竷缁熻 (姣) ===")
+        print("=== Delay Distribution (ms) ===")
         ranges = [
             (0, 1, "0-1 ms"),
             (1, 5, "1-5 ms"),
@@ -201,11 +201,11 @@ def analyze_detection_time(file_path="./detect/detection_time.txt"):
             else:
                 count = len(delays_ms[(delays_ms >= min_val) & (delays_ms < max_val)])
             percentage = count / len(delays_ms) * 100
-            print(f"{label}: {count} 娆?({percentage:.1f}%)")
+            print(f"{label}: {count} times ({percentage:.1f}%)")
         print()
 
     except Exception as error:
-        print(f"鍒嗘瀽鏂囦欢鏃跺嚭閿? {error}")
+        print(f"Error while analyzing file: {error}")
 
 
 def roc(y_true, data):

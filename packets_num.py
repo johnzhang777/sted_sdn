@@ -16,12 +16,12 @@ def calculate_packet_length_sums(json_file_path):
             try:
                 record = json.loads(line).get("data_dict")
             except json.JSONDecodeError as error:
-                print(f"璀﹀憡锛氱 {line_num} 琛屼笉鏄湁鏁堢殑 JSON锛岃烦杩囥€傞敊璇? {error}")
+                print(f"Warning: line {line_num} is not valid JSON, skipped. Error: {error}")
                 continue
 
             packets_info = record.get("packets_info", [])
             if not isinstance(packets_info, list):
-                print(f"璀﹀憡锛氱 {line_num} 琛岀殑 'packets_info' 涓嶆槸鍒楄〃锛岃烦杩囥€?")
+                print(f"Warning: line {line_num} has a non-list 'packets_info', skipped.")
                 continue
 
             for packet in packets_info:

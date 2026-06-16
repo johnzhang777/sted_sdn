@@ -20,7 +20,7 @@ def parse_log_file(file_path, window_size=800):
                 try:
                     timestamps.append(float(match.group(1)))
                 except ValueError:
-                    print(f"璀﹀憡锛氱{line_num}琛屾椂闂存埑鏍煎紡閿欒: {line.strip()}")
+                    print(f"Warning: invalid timestamp format at line {line_num}: {line.strip()}")
 
     results = []
     total_windows = len(timestamps) // window_size
@@ -55,12 +55,12 @@ def format_timestamp(ts):
 
 def print_results(results):
     for stat in results:
-        print(f"Window {stat['window_id']} [鏁版嵁鍖?{stat['packet_count']} 涓猐:")
-        print(f"  鈹溾攢 鏃堕棿鑼冨洿: {format_timestamp(stat['start_time'])} 鈫?{format_timestamp(stat['end_time'])}")
-        print(f"  鈹溾攢 骞冲潎闂撮殧: {stat['avg_interval']:.6f}s 卤 {stat['std_dev']:.4f}s (蟽)")
-        print(f"  鈹溾攢 鏈€灏忛棿闅? {stat['min_interval']:.6f}s")
-        print(f"  鈹溾攢 鏈€澶ч棿闅? {stat['max_interval']:.6f}s")
-        print(f"  鈹斺攢 鍚炲悙閲? {stat['throughput']:.2f} pkt/s\n" + "鈹€" * 60)
+        print(f"Window {stat['window_id']} [{stat['packet_count']} packets]:")
+        print(f"  Time range: {format_timestamp(stat['start_time'])} -> {format_timestamp(stat['end_time'])}")
+        print(f"  Avg interval: {stat['avg_interval']:.6f}s +/- {stat['std_dev']:.4f}s")
+        print(f"  Min interval: {stat['min_interval']:.6f}s")
+        print(f"  Max interval: {stat['max_interval']:.6f}s")
+        print(f"  Throughput: {stat['throughput']:.2f} pkt/s\n" + "-" * 60)
 
 
 if __name__ == "__main__":

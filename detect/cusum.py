@@ -43,7 +43,7 @@ class CUSUMDetector:
             self.h_threshold = self.h_multiplier * self.sigma
 
             print(
-                f"CUSUM棰勭儹瀹屾垚: mu0={self.mu0:.4f}, sigma={self.sigma:.4f}, "
+                f"CUSUM warmup complete: mu0={self.mu0:.4f}, sigma={self.sigma:.4f}, "
                 f"h_threshold={self.h_threshold:.4f}"
             )
 
@@ -55,7 +55,7 @@ class CUSUMDetector:
             'cusum_lower': 0.0,
             'h_threshold': self.h_threshold,
             'is_warmup': True,
-            'message': f"棰勭儹涓?({len(self.normal_values)}/{self.warmup_size})",
+            'message': f"Warmup ({len(self.normal_values)}/{self.warmup_size})",
         }
 
     def _detection_update(self, value: float) -> dict:
@@ -78,7 +78,7 @@ class CUSUMDetector:
             'cusum_lower': self.cusum_lower,
             'h_threshold': self.h_threshold,
             'is_warmup': False,
-            'message': "妫€娴嬪埌寮傚父" if is_anomaly else "姝ｅ父",
+            'message': "Anomaly detected" if is_anomaly else "Normal",
         }
 
     def reset(self):
